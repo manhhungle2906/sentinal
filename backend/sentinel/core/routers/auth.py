@@ -1,5 +1,3 @@
-"""Authentication routes: register, login, logout, me."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -143,7 +141,7 @@ def login(
 
     email = payload.email.lower()
     user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
-    # Same error for unknown user and wrong password.
+
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid email or password"

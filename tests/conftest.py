@@ -1,10 +1,3 @@
-"""Shared pytest fixtures.
-
-Integration tests run against a real PostgreSQL database. The test database URL
-is provided through ``SENTINEL_TEST_DATABASE_URL``; when it is absent the
-PostgreSQL tests are skipped rather than silently passing.
-"""
-
 from __future__ import annotations
 
 import os
@@ -51,16 +44,9 @@ def db(engine) -> Iterator[Session]:
 
 @pytest.fixture
 def clean_db(engine) -> Iterator[Session]:
-    """A session on a database truncated between tests."""
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     with engine.begin() as connection:
-        connection.execute(
-            text(
-                "TRUNCATE TABLE alerts, alert_evidence, alert_comments, "
-                "alert_history, detector_jobs, security_events, api_sources, "
-                "memberships, workspaces, sessions, users RESTART IDENTITY CASCADE"
-            )
-        )
+        connection.execute(text())
     session = factory()
     try:
         yield session
@@ -71,7 +57,6 @@ def clean_db(engine) -> Iterator[Session]:
 
 @pytest.fixture
 def clock() -> Iterator:
-    """A controllable clock for rule tests."""
     from sentinel.common.clock import fixed_clock
 
     base = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -95,7 +80,6 @@ def make_event(
     method: str = "GET",
     duration_ms: int | None = 12,
 ):
-    """Build an unsaved SecurityEvent for rule tests."""
     from sentinel.common.models import SecurityEvent
 
     return SecurityEvent(

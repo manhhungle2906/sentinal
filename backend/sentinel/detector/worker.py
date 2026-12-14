@@ -1,12 +1,3 @@
-"""The detection worker loop.
-
-A single worker processes pending jobs in stable receipt order. Each job is
-claimed, the rules are evaluated and the resulting alert/evidence plus the job
-completion are written in one database transaction. On a transient failure the
-transaction is rolled back, the job stays pending and the worker retries with
-bounded backoff.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -56,7 +47,6 @@ class Detector:
         )
         self._stop = False
 
-    # -- lifecycle ---------------------------------------------------------
     def stop(self) -> None:
         self._stop = True
 
@@ -72,7 +62,6 @@ class Detector:
                 time.sleep(self.settings.detector_poll_interval_seconds)
         logger.info("detector stopped")
 
-    # -- heartbeat ---------------------------------------------------------
     def heartbeat(self, db: Session) -> None:
         row = db.get(DetectorHeartbeat, 1)
         if row is None:
@@ -81,9 +70,7 @@ class Detector:
         row.last_seen_at = utcnow()
         db.commit()
 
-    # -- main loop ---------------------------------------------------------
     def run_once(self) -> int:
-        """Process at most one batch of pending jobs. Returns the count."""
         db = SessionLocal()
         try:
             self.heartbeat(db)
@@ -124,7 +111,7 @@ class Detector:
 
     def _handle_failure(self, db: Session, job: DetectorJob, exc: Exception) -> None:
         job.attempts = job.attempts + 1
-        # Store a sanitized message only: no payloads, no credentials.
+
         job.last_error = f"{type(exc).__name__}: processing failed"
         if job.attempts >= self.settings.detector_max_attempts:
             job.status = JOB_FAILED
@@ -137,7 +124,6 @@ class Detector:
             )
         db.commit()
 
-    # -- rule evaluation ---------------------------------------------------
     def _evaluate_event(self, db: Session, trigger: SecurityEvent) -> None:
         source = db.get(ApiSource, trigger.source_id)
         if source is None:
@@ -152,7 +138,6 @@ class Detector:
     def _load_window_events(
         self, db: Session, rule: RuleDefinition, trigger: SecurityEvent
     ) -> list[SecurityEvent]:
-        """Load the events in the widest rule window for this source/IP."""
         widest = max(rule.window for rule in self.rules)
         window_start = trigger.received_at - widest
         return list(
@@ -171,13 +156,6 @@ class Detector:
     def _maybe_create_alert(
         self, db: Session, source: ApiSource, trigger: SecurityEvent, decision
     ) -> None:
-        """Create an alert on a fresh crossing, respecting the suppression window.
-
-        The alert, its evidence links and the rule decision are written in the
-        same transaction as the job completion.
-        """
-        # A crossing during the suppression window is not queued for later
-        # delivery and a fresh crossing is required after it expires.
         suppressed = db.execute(
             select(Alert)
             .where(
@@ -198,8 +176,6 @@ class Detector:
             )
             return
 
-        # The unique constraint (rule_key, trigger_event_id) makes this write
-        # idempotent across retries.
         existing = db.execute(
             select(Alert).where(
                 Alert.rule_key == decision.rule.key,

@@ -1,15 +1,3 @@
-#!/usr/bin/env python3
-"""Seed the repeatable API Sentinel demo.
-
-The script provisions a demo owner account, a workspace and an API source,
-then submits the synthetic detection scenarios through the local ingestion
-endpoint. Everything is submitted to the configured local stack only.
-
-Usage:
-    python3 scripts/demo.py [--scenario all]
-    python3 scripts/demo.py --scenario failed_login_burst
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -33,8 +21,7 @@ from _common import (
     write_env_value,
 )
 
-# The demo scenarios use the Python 3.12 standard library, so the script
-# restarts itself with a 3.12+ interpreter when the host default is older.
+
 require_python_312()
 
 from scenarios import SCENARIOS, build_scenario
@@ -53,7 +40,6 @@ def fail(message: str) -> None:
 
 
 def sign_in(client: HttpClient) -> None:
-    """Register the demo owner, or sign in when the account already exists."""
     status, _ = client.post(
         "/api/auth/register",
         body={
@@ -74,7 +60,6 @@ def sign_in(client: HttpClient) -> None:
 
 
 def ensure_workspace(client: HttpClient) -> str:
-    """Return the demo workspace id, creating the workspace when needed."""
     status, workspaces = client.get("/api/workspaces")
     if status != 200 or not isinstance(workspaces, list):
         fail(f"could not list workspaces: {status} {workspaces}")
@@ -92,11 +77,6 @@ def ensure_workspace(client: HttpClient) -> str:
 
 
 def ensure_source(client: HttpClient, workspace_id: str) -> tuple[str, str]:
-    """Return ``(source_id, ingestion_key)`` for the demo source.
-
-    The raw key is only returned when the source is created, so an existing
-    source has its key rotated to obtain a usable credential.
-    """
     status, sources = client.get("/api/sources", headers={"X-Workspace-Id": workspace_id})
     if status != 200 or not isinstance(sources, list):
         fail(f"could not list sources: {status} {sources}")
@@ -118,7 +98,6 @@ def ensure_source(client: HttpClient, workspace_id: str) -> tuple[str, str]:
 
 
 def submit_event(ingest_url: str, key: str, payload: dict) -> int:
-    """Submit one synthetic event record to the ingestion endpoint."""
     request = urllib.request.Request(
         ingest_url,
         data=json.dumps(payload).encode("utf-8"),
@@ -133,7 +112,6 @@ def submit_event(ingest_url: str, key: str, payload: dict) -> int:
 
 
 def restart_demo_service() -> bool:
-    """Recreate the Demo API container so it picks up the ingestion key."""
     if shutil.which("docker") is None:
         return False
     repo_root = Path(__file__).resolve().parent.parent
@@ -166,13 +144,11 @@ def restart_demo_service() -> bool:
 
 
 def trigger_real_demo_request(demo_url: str) -> None:
-    """Make a genuine request against the Demo API so real telemetry is produced."""
     for path in ("/products", "/products/p-1001"):
         try:
             with urllib.request.urlopen(f"{demo_url}{path}", timeout=15) as response:
                 response.read()
         except urllib.error.HTTPError:
-            # A 404 is still telemetry; the Demo API records every request.
             pass
         except Exception as error:
             fail(f"the demo API did not answer on {demo_url}{path}: {error}")
@@ -180,7 +156,6 @@ def trigger_real_demo_request(demo_url: str) -> None:
 
 
 def wait_for_alerts(client: HttpClient, workspace_id: str, timeout: float = 120.0) -> list[str]:
-    """Poll the alert list until the three rule types are present."""
     deadline = time.monotonic() + timeout
     seen: set[str] = set()
     while time.monotonic() < deadline:
@@ -229,17 +204,13 @@ def main() -> int:
     source_id, ingestion_key = ensure_source(client, workspace_id)
     log(f"demo source id {source_id}")
 
-    # The Demo API container reads the key from the environment.
     write_env_value("DEMO_SOURCE_KEY", ingestion_key)
     log("stored the demo ingestion key in .env (DEMO_SOURCE_KEY)")
     if not args.no_restart_demo:
         if restart_demo_service():
             log("recreated the demo service so it uses the new ingestion key")
         else:
-            log(
-                "WARNING: the demo service could not be recreated; "
-                "run `docker compose --profile demo up -d --force-recreate demo` manually"
-            )
+            log()
 
     if not args.skip_real_request:
         wait_for_http(f"{args.demo_url}/health/live", timeout=90)

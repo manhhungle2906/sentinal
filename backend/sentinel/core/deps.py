@@ -1,5 +1,3 @@
-"""Request dependencies: session resolution, CSRF and workspace authorization."""
-
 from __future__ import annotations
 
 import uuid
@@ -55,10 +53,6 @@ def get_current_user(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> CurrentUser:
-    """Resolve the session cookie into an authenticated user.
-
-    Missing or invalid session -> 401.
-    """
     raw_token = request.cookies.get(settings.session_cookie_name)
     if not raw_token:
         raise HTTPException(
@@ -78,11 +72,6 @@ def get_current_user(
 
 
 def require_csrf(request: Request, settings: Settings = Depends(get_settings)) -> None:
-    """Enforce CSRF protection on state-changing browser requests.
-
-    The browser sends the CSRF token in a readable cookie and echoes it in the
-    ``X-CSRF-Token`` header; the stored digest must match the session digest.
-    """
     if request.method in SAFE_METHODS:
         return
     header_token = request.headers.get("x-csrf-token")
@@ -94,10 +83,8 @@ def require_csrf(request: Request, settings: Settings = Depends(get_settings)) -
 
 
 def _host_port(value: str) -> tuple[str, str | None]:
-    """Split ``host[:port]`` into a lower-cased host and an optional port."""
     value = value.strip().lower()
     if value.startswith("["):
-        # IPv6 literal, for example [::1]:8080
         closing = value.find("]")
         if closing != -1:
             host = value[: closing + 1]
@@ -111,18 +98,10 @@ def _host_port(value: str) -> tuple[str, str | None]:
 
 
 def require_same_origin(request: Request) -> None:
-    """Reject state-changing requests that do not come from the app origin.
-
-    The comparison ignores the default port difference so that a proxy which
-    forwards the host without the port still passes. The origin and the host
-    must otherwise match exactly.
-    """
     if request.method in SAFE_METHODS:
         return
     origin = request.headers.get("origin")
     if origin is None:
-        # Non-browser clients (curl, tests) omit Origin; the CSRF token still
-        # applies, so this is not a security hole.
         return
     host = request.headers.get("host")
     if not host:
@@ -147,11 +126,6 @@ def resolve_workspace(
     user: User,
     allowed_roles: set[str] | None = None,
 ) -> WorkspaceContext:
-    """Load a workspace and verify the current user may access it.
-
-    - Not a member -> 404 (the object is inaccessible to this user).
-    - Member with a disallowed role -> 403.
-    """
     workspace = db.get(Workspace, workspace_id)
     if workspace is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="workspace not found")
@@ -161,7 +135,6 @@ def resolve_workspace(
         )
     ).scalar_one_or_none()
     if membership is None:
-        # Do not leak the existence of a foreign workspace.
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="workspace not found")
     if allowed_roles is not None and membership.role not in allowed_roles:
         raise HTTPException(
@@ -174,15 +147,11 @@ def resolve_workspace(
 def workspace_dependency(
     allowed_roles: set[str] | None = None,
 ) -> Callable[..., WorkspaceContext]:
-    """Build a dependency that resolves the ``X-Workspace-Id`` header."""
-
     def _dependency(
         request: Request,
         current: CurrentUser = Depends(get_current_user),
         db: Session = Depends(get_db),
     ) -> WorkspaceContext:
-        # The workspace id comes from the path when the route has one,
-        # otherwise from the X-Workspace-Id header.
         raw = request.path_params.get("workspace_id") or request.headers.get("x-workspace-id")
         if not raw:
             raise HTTPException(

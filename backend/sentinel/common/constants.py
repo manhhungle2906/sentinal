@@ -1,5 +1,3 @@
-"""Domain constants shared across services."""
-
 from __future__ import annotations
 
 from enum import StrEnum
@@ -34,13 +32,13 @@ ALLOWED_EVENT_TYPES = {EventType.REQUEST.value, EventType.LOGIN_FAILED.value}
 
 ALLOWED_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 
-# Roles allowed to change an alert (assign, comment, status).
+
 INVESTIGATOR_ROLES = {WorkspaceRole.OWNER.value, WorkspaceRole.ANALYST.value}
 
-# Roles allowed to manage members and sources.
+
 ADMIN_ROLES = {WorkspaceRole.OWNER.value}
 
-# Allowed status transitions in the MVP. Terminal states are read-only.
+
 ALLOWED_STATUS_TRANSITIONS: dict[str, set[str]] = {
     AlertStatus.NEW.value: {
         AlertStatus.INVESTIGATING.value,

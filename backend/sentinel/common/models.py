@@ -1,9 +1,3 @@
-"""Shared persistence models for API Sentinel.
-
-All services (Core, Ingest, Detector) share one PostgreSQL database. The models
-here are the single source of truth for the schema; Alembic owns migrations.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -37,11 +31,6 @@ def _uuid_pk() -> Mapped[uuid.UUID]:
 
 
 def inet_equals(column, value: str):
-    """Compare an INET column with a string value.
-
-    PostgreSQL has no implicit ``inet = varchar`` operator, so the value is
-    cast explicitly instead of relying on the driver.
-    """
     return column == cast(literal(value), INET)
 
 
@@ -57,9 +46,6 @@ class TimestampMixin:
     )
 
 
-# ---------------------------------------------------------------------------
-# Identity
-# ---------------------------------------------------------------------------
 class User(Base, TimestampMixin):
     __tablename__ = "users"
 
@@ -90,9 +76,6 @@ class Session(Base):
     user: Mapped[User] = relationship()
 
 
-# ---------------------------------------------------------------------------
-# Workspace
-# ---------------------------------------------------------------------------
 class Workspace(Base, TimestampMixin):
     __tablename__ = "workspaces"
 
@@ -123,7 +106,7 @@ class Membership(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    role: Mapped[str] = mapped_column(String(20), nullable=False)  # owner | analyst | viewer
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -132,9 +115,6 @@ class Membership(Base):
     user: Mapped[User] = relationship(back_populates="memberships")
 
 
-# ---------------------------------------------------------------------------
-# API source + ingestion credential
-# ---------------------------------------------------------------------------
 class ApiSource(Base, TimestampMixin):
     __tablename__ = "api_sources"
 
@@ -156,9 +136,6 @@ class ApiSource(Base, TimestampMixin):
     workspace: Mapped[Workspace] = relationship()
 
 
-# ---------------------------------------------------------------------------
-# Security events
-# ---------------------------------------------------------------------------
 class SecurityEvent(Base):
     __tablename__ = "security_events"
     __table_args__ = (
@@ -169,8 +146,7 @@ class SecurityEvent(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    # Monotonic ingestion sequence: stable ordering for rows that share a
-    # receipt timestamp.
+
     ingest_seq: Mapped[int] = mapped_column(
         BigInteger,
         Identity(always=False),
@@ -196,9 +172,6 @@ class SecurityEvent(Base):
     )
 
 
-# ---------------------------------------------------------------------------
-# Detector jobs
-# ---------------------------------------------------------------------------
 class DetectorJob(Base):
     __tablename__ = "detector_jobs"
     __table_args__ = (
@@ -223,9 +196,6 @@ class DetectorJob(Base):
     event: Mapped[SecurityEvent] = relationship()
 
 
-# ---------------------------------------------------------------------------
-# Alerts, evidence, comments, history
-# ---------------------------------------------------------------------------
 class Alert(Base, TimestampMixin):
     __tablename__ = "alerts"
     __table_args__ = (
@@ -248,7 +218,6 @@ class Alert(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="new")
     source_ip: Mapped[str] = mapped_column(INET, nullable=False)
 
-    # Frozen snapshot of the trigger moment.
     count_at_trigger: Mapped[int] = mapped_column(Integer, nullable=False)
     threshold: Mapped[int] = mapped_column(Integer, nullable=False)
     window_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -324,9 +293,6 @@ class AlertHistory(Base):
     )
 
 
-# ---------------------------------------------------------------------------
-# Worker heartbeat
-# ---------------------------------------------------------------------------
 class DetectorHeartbeat(Base):
     __tablename__ = "detector_heartbeat"
 

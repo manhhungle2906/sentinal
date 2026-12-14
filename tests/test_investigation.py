@@ -1,10 +1,3 @@
-"""Integration tests for the alert investigation workflow.
-
-The tests cover the collaboration path required by the release: two members
-investigate the same alert, assignment is restricted to owners and analysts,
-comments and history persist, and a non-member cannot reach the data.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -22,7 +15,6 @@ PASSWORD = "correct-horse-battery"
 
 @pytest.fixture
 def clean_session(clean_db):
-    """Return the shared test session used by every client in this module."""
     return clean_db
 
 
@@ -83,7 +75,6 @@ def _source(client: TestClient, workspace_id: str) -> dict:
 
 
 def _insert_alert(db, workspace_id: uuid.UUID, source_id: uuid.UUID) -> str:
-    """Insert an alert (and its trigger event) directly and return the alert id."""
     from datetime import UTC, datetime
 
     from sentinel.common.models import Alert, SecurityEvent
@@ -143,13 +134,11 @@ def test_two_members_investigate_the_same_alert(
         source = _source(client, workspace["id"])
         alert_id = _insert_alert(clean_db, uuid.UUID(workspace["id"]), uuid.UUID(source["id"]))
 
-        # The analyst can read the alert and its evidence.
         detail = analyst.get(f"/api/alerts/{alert_id}", headers={"X-Workspace-Id": workspace["id"]})
         assert detail.status_code == 200, detail.text
         assert detail.json()["rule_key"] == "failed_login_burst"
         assert detail.json()["status"] == "new"
 
-        # The analyst posts a comment; the author is recorded.
         comment = analyst.post(
             f"/api/alerts/{alert_id}/comments",
             json={"body": "Checked the upstream logs, no breach."},
@@ -158,7 +147,6 @@ def test_two_members_investigate_the_same_alert(
         assert comment.status_code == 201, comment.text
         assert comment.json()["author_name"] == "Analyst"
 
-        # The owner assigns the alert to the analyst.
         assigned = client.patch(
             f"/api/alerts/{alert_id}/assignee",
             json={"assignee_id": analyst.get("/api/auth/me").json()["id"]},
@@ -167,7 +155,6 @@ def test_two_members_investigate_the_same_alert(
         assert assigned.status_code == 200, assigned.text
         assert assigned.json()["assignee_name"] == "Analyst"
 
-        # The owner moves the alert to investigating and then resolves it.
         investigating = client.patch(
             f"/api/alerts/{alert_id}/status",
             json={"status": "investigating"},
@@ -185,7 +172,6 @@ def test_two_members_investigate_the_same_alert(
         assert resolved.json()["status"] == "resolved"
         assert resolved.json()["resolved_at"] is not None
 
-        # A terminal alert no longer accepts status changes.
         again = client.patch(
             f"/api/alerts/{alert_id}/status",
             json={"status": "investigating"},
@@ -193,7 +179,6 @@ def test_two_members_investigate_the_same_alert(
         )
         assert again.status_code == 409
 
-        # The history records every change with the actor.
         history = analyst.get(
             f"/api/alerts/{alert_id}/history", headers={"X-Workspace-Id": workspace["id"]}
         )
@@ -220,7 +205,6 @@ def test_a_viewer_cannot_comment_or_change_the_status(
         source = _source(client, workspace["id"])
         alert_id = _insert_alert(clean_db, uuid.UUID(workspace["id"]), uuid.UUID(source["id"]))
 
-        # A viewer may read the alert.
         assert (
             viewer.get(
                 f"/api/alerts/{alert_id}", headers={"X-Workspace-Id": workspace["id"]}
@@ -228,7 +212,6 @@ def test_a_viewer_cannot_comment_or_change_the_status(
             == 200
         )
 
-        # A viewer may not comment.
         comment = viewer.post(
             f"/api/alerts/{alert_id}/comments",
             json={"body": "Not allowed"},
@@ -236,7 +219,6 @@ def test_a_viewer_cannot_comment_or_change_the_status(
         )
         assert comment.status_code == 403
 
-        # A viewer may not change the status.
         status = viewer.patch(
             f"/api/alerts/{alert_id}/status",
             json={"status": "resolved"},
@@ -296,7 +278,6 @@ def test_alert_status_transitions_follow_the_allowed_flow(client: TestClient, cl
     source = _source(client, workspace["id"])
     alert_id = _insert_alert(clean_db, uuid.UUID(workspace["id"]), uuid.UUID(source["id"]))
 
-    # New -> False positive is allowed directly.
     response = client.patch(
         f"/api/alerts/{alert_id}/status",
         json={"status": "false_positive"},

@@ -1,14 +1,3 @@
-#!/usr/bin/env python3
-"""Seed the live deployment with a realistic scenario for the walkthrough.
-
-The script registers an account, creates a workspace and three API sources,
-then submits synthetic events that cross each of the three detection rules.
-It prints the credentials and the identifiers the walkthrough needs.
-
-Usage:
-    python3 scripts/seed_live.py --base-url https://sentinel-web-ryxl.onrender.com
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -22,15 +11,11 @@ from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 from typing import Any
 
-# The deterministic base time keeps the scenario isolated from the wall
-# clock. The three scenarios use separate sources and IPs so every alert
-# is unambiguous.
+
 BASE_TIME = "2026-01-01T00:00:00Z"
 
 
 class Client:
-    """A cookie-aware JSON client for the public API."""
-
     def __init__(self, base_url: str) -> None:
         self.base_url = base_url.rstrip("/")
         self.cookies = CookieJar()
@@ -136,7 +121,6 @@ def main(argv: list[str]) -> int:
 
     ws_header = {"X-Workspace-Id": workspace_id}
 
-    # --- sources --------------------------------------------------------
     sources: dict[str, dict[str, str]] = {}
     for label in ("Demo API", "Login Gateway", "Partner API"):
         status, body = client.get("/api/sources", headers=ws_header)
@@ -160,7 +144,6 @@ def main(argv: list[str]) -> int:
         log(f"{len(failures)} check(s) failed")
         return 1
 
-    # --- ordinary traffic on the Demo API -------------------------------
     normal = [
         ("request", "198.51.100.10", "/api/products", "GET", 200),
         ("request", "198.51.100.10", "/api/products/{id}", "GET", 200),
@@ -186,7 +169,6 @@ def main(argv: list[str]) -> int:
         )
     check("ordinary traffic submitted", True)
 
-    # --- scenario 1: failed_login_burst (5 in 2 minutes) ---------------
     login = sources["Login Gateway"]
     for index in range(6):
         client.post(
@@ -205,13 +187,6 @@ def main(argv: list[str]) -> int:
         )
     check("failed_login_burst scenario submitted", True)
 
-    # --- scenario 2: high_request_volume (101 in 1 minute) --------------
-    #
-    # The rule counts the *server receipt timestamps*, so the events have to
-    # land inside a single 60 second window. Submitting them one after the
-    # other spreads the receipts over roughly two minutes and the crossing
-    # never happens. The bounded thread pool below keeps them inside the
-    # window without turning this into a request flood against a real API.
     partner = sources["Partner API"]
 
     def submit_volume(index: int) -> int:
@@ -241,7 +216,6 @@ def main(argv: list[str]) -> int:
         f"{accepted}/{len(volume_statuses)} accepted",
     )
 
-    # --- scenario 3: repeated_access_denial (10 in 5 minutes) -----------
     denial = sources["Partner API"]
     for index in range(12):
         client.post(
@@ -260,7 +234,6 @@ def main(argv: list[str]) -> int:
         )
     check("repeated_access_denial scenario submitted", True)
 
-    # --- wait for the detector ------------------------------------------
     found: dict[str, bool] = {}
     for _ in range(40):
         status, body = client.get("/api/alerts?limit=100", headers=ws_header)

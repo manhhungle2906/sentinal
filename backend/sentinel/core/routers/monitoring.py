@@ -1,5 +1,3 @@
-"""Monitoring read APIs: events, dashboard statistics and alert listing."""
-
 from __future__ import annotations
 
 import uuid
@@ -20,7 +18,7 @@ router = APIRouter(tags=["monitoring"])
 
 MAX_PAGE_SIZE = 200
 DEFAULT_PAGE_SIZE = 50
-# Fixed bucket granularity for the traffic chart (documented in README).
+
 DASHBOARD_BUCKET_SECONDS = 60
 
 
@@ -286,7 +284,6 @@ def _traffic_buckets(
     end: datetime,
     bucket_seconds: int,
 ) -> list[TrafficBucketDto]:
-    """Zero-filled traffic buckets over the requested range."""
     bucket = (
         func.floor(func.extract("epoch", SecurityEvent.received_at) / bucket_seconds)
         * bucket_seconds

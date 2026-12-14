@@ -1,5 +1,3 @@
-"""Integration tests for the Core API: auth, workspaces, sources, monitoring."""
-
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -13,15 +11,12 @@ from sentinel.core.app import create_app
 
 @pytest.fixture
 def client(clean_db) -> TestClient:
-    """A Core API client bound to the isolated test database."""
     with _client_for(clean_db) as test_client:
         yield test_client
 
 
 @pytest.fixture
 def client_factory(clean_db):
-    """Factory for additional clients sharing the same test database."""
-
     def _factory() -> TestClient:
         return _client_for(clean_db)
 
@@ -65,9 +60,6 @@ def _workspace(client: TestClient, name: str = "Acme Security") -> dict:
     return response.json()
 
 
-# ---------------------------------------------------------------------------
-# Auth
-# ---------------------------------------------------------------------------
 def test_register_returns_the_user_and_sets_session_cookies(client: TestClient) -> None:
     payload = _register(client)
     assert payload["user"]["email"] == "owner@example.com"
@@ -159,12 +151,6 @@ def test_state_change_from_the_same_origin_with_a_different_port_is_rejected(
 def test_state_change_is_accepted_when_the_proxy_forwards_the_host_without_a_port(
     client: TestClient,
 ) -> None:
-    """A reverse proxy that drops the port must not break the same-origin check.
-
-    The browser sends ``Origin: http://web:8080`` while a proxy that forwards
-    ``Host: web`` reaches the API. The host still matches, so the request is
-    allowed; a different host is still rejected.
-    """
     _register(client)
     response = client.post(
         "/api/workspaces",
@@ -174,9 +160,6 @@ def test_state_change_is_accepted_when_the_proxy_forwards_the_host_without_a_por
     assert response.status_code == 201, response.text
 
 
-# ---------------------------------------------------------------------------
-# Workspaces and roles
-# ---------------------------------------------------------------------------
 def test_workspace_list_and_membership(client: TestClient) -> None:
     _register(client)
     workspace = _workspace(client)
@@ -195,7 +178,6 @@ def test_a_user_outside_the_workspace_gets_404(client: TestClient, client_factor
     _register(client, "owner@example.com")
     workspace = _workspace(client)
 
-    # A second browser session belonging to a non-member.
     with client_factory() as other:
         other.post(
             "/api/auth/register",
@@ -243,9 +225,6 @@ def test_owner_cannot_add_an_unknown_account(client: TestClient) -> None:
     assert response.status_code == 404
 
 
-# ---------------------------------------------------------------------------
-# Sources
-# ---------------------------------------------------------------------------
 def test_source_creation_shows_the_raw_key_once(client: TestClient) -> None:
     _register(client)
     workspace = _workspace(client)
@@ -262,7 +241,7 @@ def test_source_creation_shows_the_raw_key_once(client: TestClient) -> None:
 
     listed = client.get("/api/sources", headers={"X-Workspace-Id": workspace["id"]})
     assert listed.status_code == 200
-    # The raw key is never returned again.
+
     assert "ingestion_key" not in listed.json()[0]
 
 
@@ -326,9 +305,6 @@ def test_revoking_a_source_marks_it_inactive(client: TestClient) -> None:
     assert revoked.json()["is_active"] is False
 
 
-# ---------------------------------------------------------------------------
-# Monitoring
-# ---------------------------------------------------------------------------
 def test_events_and_dashboard_require_a_workspace_header(client: TestClient) -> None:
     _register(client)
     assert client.get("/api/events").status_code == 400

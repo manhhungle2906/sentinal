@@ -1,5 +1,3 @@
-"""Investigation APIs: alert detail, evidence, comments, history, status, assignment."""
-
 from __future__ import annotations
 
 import uuid
@@ -126,7 +124,7 @@ def _evidence_rows(db: Session, alert: Alert) -> list[tuple[AlertEvidence, Secur
         .where(AlertEvidence.alert_id == alert.id)
         .order_by(SecurityEvent.received_at.asc(), SecurityEvent.id.asc())
     ).all()
-    # Evidence must never cross the workspace/source boundary of the alert.
+
     return [(link, event) for link, event in rows if event.source_id == alert.source_id]
 
 

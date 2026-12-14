@@ -1,5 +1,3 @@
-"""FastAPI application factory for the Core API."""
-
 from __future__ import annotations
 
 import logging
@@ -20,8 +18,6 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
-    """Attach a request id and measure request duration."""
-
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
@@ -36,8 +32,6 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
 
 class BodySizeLimitMiddleware(BaseHTTPMiddleware):
-    """Reject oversized request bodies before they are parsed."""
-
     def __init__(self, app, max_bytes: int = 64 * 1024) -> None:
         super().__init__(app)
         self.max_bytes = max_bytes

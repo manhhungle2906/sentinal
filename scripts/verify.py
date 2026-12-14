@@ -1,26 +1,3 @@
-#!/usr/bin/env python3
-"""Verification runner for API Sentinel.
-
-The script prints every command it runs together with its exit status and
-returns a non-zero exit code when a required step fails.
-
-Suites:
-    backend  — Ruff format/lint plus the pytest unit and PostgreSQL tests
-    frontend — locked install, ESLint, TypeScript, Vitest and the production build
-    e2e      — Playwright browser checks against a real local test stack
-    all      — clean database migration, backend, frontend, smoke and browser checks
-
-The full gate uses an isolated Compose project, an empty test database and
-dynamically allocated host ports, and removes only the resources it created.
-It never touches the operator's own volumes or data.
-
-Usage:
-    python3 scripts/verify.py --suite backend
-    python3 scripts/verify.py --suite frontend
-    python3 scripts/verify.py --suite e2e
-    python3 scripts/verify.py --suite all
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -52,18 +29,15 @@ PLAYWRIGHT_IMAGE = os.environ.get(
 
 
 class StepFailure(RuntimeError):
-    """Raised when a required verification step fails."""
+    pass
 
 
 class Runner:
-    """Runs verification steps and records their outcome."""
-
     def __init__(self) -> None:
         self.failures: list[str] = []
         self.results: list[tuple[str, bool, str]] = []
 
     def step(self, name: str, command: list[str], **kwargs: object) -> bool:
-        """Run one command and record whether it passed."""
         printable = " ".join(command)
         log("")
         log(f"=== {name} ===")
@@ -108,13 +82,7 @@ class Runner:
         return 0
 
 
-# --------------------------------------------------------------------------
-# Backend
-# --------------------------------------------------------------------------
-
-
 def backend_steps(runner: Runner, python: list[str]) -> None:
-    """Run the Ruff and pytest checks."""
     env = os.environ.copy()
     env["PYTHONPATH"] = str(BACKEND_DIR)
 
@@ -153,13 +121,7 @@ def backend_steps(runner: Runner, python: list[str]) -> None:
     )
 
 
-# --------------------------------------------------------------------------
-# Frontend
-# --------------------------------------------------------------------------
-
-
 def _docker_node_command(node_command: list[str]) -> list[str]:
-    """Wrap a Node command so it runs inside the Node 22 container."""
     return [
         "docker",
         "run",
@@ -180,7 +142,6 @@ def _docker_node_command(node_command: list[str]) -> list[str]:
 
 
 def frontend_steps(runner: Runner, node_command: list[str]) -> None:
-    """Run the frontend lint, typecheck, unit test and production build."""
     runner.step(
         "frontend install",
         _docker_node_command(["npm ci --no-audit --no-fund || npm install --no-audit --no-fund"]),
@@ -196,14 +157,7 @@ def frontend_steps(runner: Runner, node_command: list[str]) -> None:
     runner.step("frontend production build", _docker_node_command(["npm run build"]), timeout=900)
 
 
-# --------------------------------------------------------------------------
-# Compose stack
-# --------------------------------------------------------------------------
-
-
 class Stack:
-    """An isolated Compose stack for the verification runs."""
-
     def __init__(self, project: str, with_demo: bool = True) -> None:
         self.project = project
         self.with_demo = with_demo
@@ -221,7 +175,6 @@ class Stack:
             "APP_ENV": "development",
             "SECURE_COOKIES": "false",
             "DEMO_MODE": "true",
-            # The verification stack is bound to loopback only.
             "SENTINEL_VERIFY": "1",
         }
 
@@ -256,7 +209,6 @@ class Stack:
 
 
 def smoke_step(runner: Runner, stack: Stack) -> bool:
-    """Run the smoke script against the isolated stack."""
     python = python_executable()
     return runner.step(
         "smoke check",
@@ -275,13 +227,6 @@ def smoke_step(runner: Runner, stack: Stack) -> bool:
 
 
 def dev_proxy_steps(runner: Runner, stack: Stack) -> None:
-    """Check that the Vite dev proxy keeps the browser Host header.
-
-    The Core API rejects a state-changing request whose Host header does not
-    match the browser Origin. Vite rewrites that header when `changeOrigin`
-    is enabled, which makes every assignment and comment fail behind the dev
-    server with `403 cross-origin request rejected`.
-    """
     script = FRONTEND_DIR / "scripts" / "check-proxy-host.mjs"
     if not script.exists():
         runner._record("dev proxy origin check", False, "frontend/scripts is missing")
@@ -306,14 +251,12 @@ def dev_proxy_steps(runner: Runner, stack: Stack) -> None:
         NODE_IMAGE,
         "sh",
         "-c",
-        "npm ci --no-audit --no-fund || npm install --no-audit --no-fund; "
         "node scripts/check-proxy-host.mjs",
     ]
     runner.step("dev proxy origin check", command, timeout=900)
 
 
 def e2e_steps(runner: Runner, stack: Stack) -> None:
-    """Run the Playwright browser checks against the isolated stack."""
     playwright_dir = FRONTEND_DIR / "e2e"
     if not playwright_dir.exists():
         runner._record("playwright configuration", False, "frontend/e2e is missing")
@@ -340,7 +283,6 @@ def e2e_steps(runner: Runner, stack: Stack) -> None:
         PLAYWRIGHT_IMAGE,
         "sh",
         "-c",
-        "npm ci --no-audit --no-fund || npm install --no-audit --no-fund; "
         "npx playwright install --with-deps chromium; npx playwright test",
     ]
     runner.step("playwright browser checks", command, timeout=1800)

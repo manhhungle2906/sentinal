@@ -1,9 +1,3 @@
-"""Integration tests for the detection worker.
-
-The worker is driven directly against the test database so the tests never
-wait on a real detection window.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -48,7 +42,6 @@ def _persist_event(
     status_code: int = 200,
     received_at=None,
 ):
-    """Persist an event and its detection job, as the ingestion API would."""
     from sentinel.common.clock import utcnow
 
     moment = received_at or utcnow()
@@ -73,7 +66,6 @@ def _persist_event(
 
 
 def _run_detector(clean_db, monkeypatch) -> None:
-    """Run one detector batch against the test database."""
     import sentinel.detector.worker as worker_module
 
     class _Session:
@@ -177,7 +169,7 @@ def test_a_crossing_during_suppression_does_not_create_a_second_alert(
     from sentinel.common.clock import utcnow
 
     base = utcnow()
-    # First burst crosses the threshold.
+
     for index in range(5):
         _persist_event(
             clean_db,
@@ -189,7 +181,6 @@ def test_a_crossing_during_suppression_does_not_create_a_second_alert(
     _run_detector(clean_db, monkeypatch)
     assert len(clean_db.execute(select(Alert)).scalars().all()) == 1
 
-    # A second burst inside the 120 second suppression window.
     for index in range(5):
         _persist_event(
             clean_db,
@@ -219,7 +210,6 @@ def test_a_fresh_crossing_after_the_suppression_window_creates_a_new_alert(
     _run_detector(clean_db, monkeypatch)
     assert len(clean_db.execute(select(Alert)).scalars().all()) == 1
 
-    # A burst well after the suppression window expires.
     later = base + timedelta(seconds=200)
     for index in range(5):
         _persist_event(
@@ -234,11 +224,6 @@ def test_a_fresh_crossing_after_the_suppression_window_creates_a_new_alert(
 
 
 def test_events_from_another_ip_do_not_contribute(clean_db, detector_source, monkeypatch) -> None:
-    """Counting is separated per source IP: another IP never adds to the count.
-
-    Four failures from a neighbouring IP plus one from the trigger IP stay
-    below the threshold of five, so no alert is raised.
-    """
     from sentinel.common.clock import utcnow
 
     base = utcnow()
@@ -267,7 +252,6 @@ def test_events_from_another_ip_do_not_contribute(clean_db, detector_source, mon
 def test_another_ip_with_its_own_burst_raises_its_own_alert(
     clean_db, detector_source, monkeypatch
 ) -> None:
-    """Each source IP is counted separately and can trigger its own alert."""
     from sentinel.common.clock import utcnow
 
     base = utcnow()
@@ -323,6 +307,6 @@ def test_a_failing_job_stays_pending_and_is_retried(clean_db, detector_source, m
     job = clean_db.execute(select(DetectorJob)).scalar_one()
     assert job.status == "pending"
     assert job.attempts == 1
-    # The failure message is sanitized: no payload and no credentials.
+
     assert job.last_error is not None
     assert "transient database failure" not in job.last_error

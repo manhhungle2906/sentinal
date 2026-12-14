@@ -1,5 +1,3 @@
-"""FastAPI application factory for the Ingestion API."""
-
 from __future__ import annotations
 
 import logging
@@ -18,8 +16,6 @@ logger = logging.getLogger("sentinel.ingest")
 
 
 class BodySizeLimitMiddleware(BaseHTTPMiddleware):
-    """Limit request body size before parsing."""
-
     def __init__(self, app, max_bytes: int = 32 * 1024) -> None:
         super().__init__(app)
         self.max_bytes = max_bytes

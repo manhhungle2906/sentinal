@@ -1,5 +1,3 @@
-"""Health endpoints for Core and Ingest, plus detector heartbeat inspection."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -18,13 +16,11 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health/live", response_model=HealthResponse)
 def live() -> HealthResponse:
-    """Liveness: the process is up. No internal details are exposed."""
     return HealthResponse(status="ok", service="core", checked_at=utcnow())
 
 
 @router.get("/health/ready", response_model=ReadyResponse)
 def ready(db: Session = Depends(get_db)) -> ReadyResponse:
-    """Readiness: the database is reachable."""
     database_ok = "unavailable"
     try:
         db.execute(text("SELECT 1"))
@@ -41,7 +37,6 @@ def ready(db: Session = Depends(get_db)) -> ReadyResponse:
 
 
 def detector_heartbeat_age(db: Session) -> datetime | None:
-    """Return the age of the detector heartbeat, or None when never seen."""
     row = db.get(DetectorHeartbeat, 1)
     if row is None:
         return None
@@ -58,7 +53,6 @@ def detector_is_fresh(db: Session, max_age_seconds: int = 60) -> bool:
 
 @router.get("/health/detector", response_model=HealthResponse)
 def detector_health(db: Session = Depends(get_db)) -> HealthResponse:
-    """Detector liveness as observed by Core (used by the smoke script)."""
     fresh = detector_is_fresh(db)
     return HealthResponse(
         status="ok" if fresh else "degraded",

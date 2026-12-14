@@ -1,9 +1,3 @@
-"""Demo API — a small ordinary API whose requests are instrumented.
-
-The middleware emits whitelisted request metadata to the Sentinel ingestion
-endpoint. It never emits bodies, headers or credentials.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -23,10 +17,10 @@ SOURCE_KEY = os.environ.get("SENTINEL_SOURCE_KEY", "")
 
 app = FastAPI(title="API Sentinel Demo API", version="0.1.0")
 
-# The reserved documentation IP range (RFC 5737) is used for demo telemetry.
+
 DEMO_SOURCE_IP = os.environ.get("SENTINEL_DEMO_IP", "203.0.113.10")
 
-# Route templates are declared explicitly so the demo never reports a raw path.
+
 ROUTE_TEMPLATES = {
     "/": "GET /",
     "/products": "GET /products",
@@ -42,7 +36,6 @@ PRODUCTS = [
 
 
 def route_template_for(path: str, method: str) -> str:
-    """Map a request path to its declared route template."""
     if path == "/" and method == "GET":
         return "GET /"
     if path == "/products" and method == "GET":
@@ -66,7 +59,7 @@ async def emit_event(request: Request, call_next):
     duration_ms = int((datetime.now(UTC) - started).total_seconds() * 1000)
 
     path = request.url.path
-    # The health probes are infrastructure traffic, not demo activity.
+
     if path.startswith("/health"):
         return response
 
@@ -89,7 +82,6 @@ async def emit_event(request: Request, call_next):
 
 
 async def publish_event(**event) -> None:
-    """Send one event to the ingestion API. Failures are logged, never raised."""
     if not SOURCE_KEY:
         logger.warning("SENTINEL_SOURCE_KEY is not set; the demo event was not published")
         return
@@ -148,5 +140,4 @@ def get_product(product_id: str) -> Response:
 
 @app.post("/login")
 def login() -> Response:
-    """A demo sign-in. Any input fails, so the failure path can be demonstrated."""
     return JSONResponse({"detail": "invalid credentials"}, status_code=401)

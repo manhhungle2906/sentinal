@@ -1,13 +1,3 @@
-#!/usr/bin/env python3
-"""Check that a PostgreSQL connection string really works.
-
-The script prints the parsed target, the resolved addresses and the server
-answer. It never prints the password.
-
-Usage:
-    python3 scripts/check_db.py "postgresql+psycopg://user:password@host/db?sslmode=require"
-"""
-
 from __future__ import annotations
 
 import socket
@@ -66,7 +56,6 @@ def main(argv: list[str]) -> int:
         print(f"server  : {str(row[0]).split(',')[0]}")
         return 0
     except Exception as error:
-        # The script reports every failure, so a broad catch is intentional.
         print(f"RESULT  : FAILED - {type(error).__name__}")
         print(f"detail  : {str(error)[:600]}")
         return 1
