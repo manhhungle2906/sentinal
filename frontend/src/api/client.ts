@@ -1,10 +1,4 @@
-/**
- * The single HTTP client for the whole application.
- *
- * Every request goes through the same origin as the app, so the session cookie
- * is sent automatically. The CSRF token is read from its readable cookie and
- * echoed back in the X-CSRF-Token header for state-changing requests.
- */
+
 
 const CSRF_COOKIE = "sentinel_csrf";
 
@@ -49,7 +43,7 @@ async function parseError(response: Response): Promise<string> {
       }
     }
   } catch {
-    // Fall through to the generic message.
+    /* The body was not JSON, so fall back to the status line below. */
   }
   return `Request failed with status ${response.status}.`;
 }

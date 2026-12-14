@@ -1,11 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/**
- * Playwright configuration for the API Sentinel browser checks.
- *
- * The tests run against a real local stack. The base URL is supplied by the
- * verification runner (or by `E2E_BASE_URL` in the environment).
- */
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:8080";
 
 export default defineConfig({

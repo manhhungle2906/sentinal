@@ -1,6 +1,4 @@
-/**
- * Shared API contract types. These mirror the Core API DTOs exactly.
- */
+
 
 export type WorkspaceRole = "owner" | "analyst" | "viewer";
 
