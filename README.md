@@ -9,6 +9,16 @@ events that triggered it, and gives the team a shared investigation workflow.
 it does not try to guess credentials, and it does not claim that an alert is a
 confirmed exploit. A source IP is telemetry, never proof of identity.
 
+**Live deployment:** <https://sentinel-web-ryxl.onrender.com> (Render web
+service + Neon PostgreSQL). The demo credentials are not published; create an
+account on the sign-in page.
+
+**Accessibility:** every control has a label, the tables use scoped column
+headers, status is shown as text as well as colour, focus is always visible,
+there is a skip link to the main content, and the layout honours
+`prefers-reduced-motion`. Supported browsers are the current Chrome, Edge,
+Firefox and Safari (the SPA uses standard ES2022 and CSS features).
+
 ---
 
 ## Architecture at a glance

@@ -124,6 +124,11 @@ test("registration, workspace and source setup", async ({ page }) => {
   await signIn(page, data.ownerEmail);
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main-content$|#main-content/);
+
   
   await page.getByRole("link", { name: "Sources" }).click();
   await expect(page.getByRole("heading", { name: "Monitored API sources" })).toBeVisible();

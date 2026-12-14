@@ -16,6 +16,9 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <header className="border-b border-slate-800 bg-slate-950/80">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3">
           <span className="text-lg font-bold tracking-tight text-sky-300">API Sentinel</span>
@@ -74,7 +77,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 py-6">
         <Outlet />
       </main>
     </div>
