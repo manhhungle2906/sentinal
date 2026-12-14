@@ -21,7 +21,6 @@ from _common import (
     write_env_value,
 )
 
-
 require_python_312()
 
 from scenarios import SCENARIOS, build_scenario

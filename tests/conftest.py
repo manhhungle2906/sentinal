@@ -45,8 +45,9 @@ def db(engine) -> Iterator[Session]:
 @pytest.fixture
 def clean_db(engine) -> Iterator[Session]:
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    tables = ", ".join(f'"{table.name}"' for table in reversed(Base.metadata.sorted_tables))
     with engine.begin() as connection:
-        connection.execute(text())
+        connection.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
     session = factory()
     try:
         yield session

@@ -11,7 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 from typing import Any
 
-
 BASE_TIME = "2026-01-01T00:00:00Z"
 
 

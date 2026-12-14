@@ -4,7 +4,6 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-
 IP_FAILED_LOGIN = "203.0.113.11"
 IP_HIGH_VOLUME = "203.0.113.12"
 IP_ACCESS_DENIAL = "203.0.113.13"
