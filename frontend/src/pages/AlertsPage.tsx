@@ -8,7 +8,6 @@ import { EmptyState, ErrorState, LoadingState } from "../components/States";
 
 const PAGE_SIZE = 25;
 
-/** The alerts page polls on this interval. Documented in the README. */
 export const ALERTS_POLL_INTERVAL_MS = 15_000;
 
 const STATUS_FILTERS: AlertStatus[] = ["new", "investigating", "resolved", "false_positive"];
@@ -56,7 +55,7 @@ export function AlertsPage() {
     void load();
   }, [load]);
 
-  // Poll so newly detected alerts appear without a manual reload.
+  
   useEffect(() => {
     const timer = window.setInterval(() => {
       void load(true);

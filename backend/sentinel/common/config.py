@@ -1,9 +1,3 @@
-"""Application configuration loaded from environment variables.
-
-All secrets come from the environment; nothing sensitive has a usable default
-outside of the local development template.
-"""
-
 from __future__ import annotations
 
 from functools import lru_cache
@@ -20,12 +14,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # --- Persistence -----------------------------------------------------
     database_url: str = Field(
         default="postgresql+psycopg://sentinel:sentinel@localhost:5432/sentinel"
     )
 
-    # --- Core API --------------------------------------------------------
     app_env: str = "development"
     debug: bool = False
     secret_key: str = "dev-only-secret-key-change-me"
@@ -36,11 +28,9 @@ class Settings(BaseSettings):
     trusted_hosts: list[str] = Field(default_factory=lambda: ["*"])
     cors_origins: list[str] = Field(default_factory=list)
 
-    # --- Rate limits -----------------------------------------------------
     login_rate_limit_per_minute: int = 10
     ingestion_rate_limit_per_minute: int = 600
 
-    # --- Detection rule defaults (documented in docs/architecture.md) ----
     failed_login_burst_threshold: int = 5
     failed_login_burst_window_seconds: int = 120
     failed_login_burst_severity: str = "high"
@@ -53,12 +43,10 @@ class Settings(BaseSettings):
     repeated_access_denial_window_seconds: int = 300
     repeated_access_denial_severity: str = "medium"
 
-    # --- Detector --------------------------------------------------------
     detector_poll_interval_seconds: float = 1.0
     detector_batch_size: int = 50
     detector_max_attempts: int = 5
 
-    # --- Demo ------------------------------------------------------------
     demo_mode: bool = True
     demo_api_base_url: str = "http://demo:9000"
 

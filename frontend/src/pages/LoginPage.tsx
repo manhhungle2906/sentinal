@@ -73,6 +73,8 @@ export function LoginPage() {
               onChange={(event) => setEmail(event.target.value)}
               required
               autoComplete="email"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "login-error" : undefined}
             />
           </div>
 
@@ -89,6 +91,8 @@ export function LoginPage() {
               required
               minLength={mode === "register" ? 10 : 1}
               autoComplete={mode === "register" ? "new-password" : "current-password"}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "login-error" : undefined}
             />
             {mode === "register" ? (
               <p className="mt-1 text-xs text-slate-500">At least 10 characters.</p>
@@ -96,7 +100,7 @@ export function LoginPage() {
           </div>
 
           {error ? (
-            <p role="alert" className="text-sm text-rose-300">
+            <p id="login-error" role="alert" className="text-sm text-rose-300">
               {error}
             </p>
           ) : null}

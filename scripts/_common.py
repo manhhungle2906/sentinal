@@ -1,10 +1,3 @@
-"""Shared helpers for the API Sentinel orchestration scripts.
-
-The scripts are deliberately dependency-free: they only use the Python
-standard library so they run on macOS, Linux and Windows without a virtual
-environment. On Windows use ``py -3.12`` if ``python3`` is not available.
-"""
-
 from __future__ import annotations
 
 import json
@@ -25,27 +18,15 @@ DEMO_DIR = REPO_ROOT / "demo"
 
 
 def log(message: str) -> None:
-    """Print a progress line immediately (stdout may be piped)."""
     print(message, flush=True)
 
 
 def fail(message: str) -> None:
-    """Print an error and exit with a non-zero status."""
     print(f"ERROR: {message}", file=sys.stderr, flush=True)
     raise SystemExit(1)
 
 
-# --------------------------------------------------------------------------
-# Interpreter discovery
-# --------------------------------------------------------------------------
-
-
 def python_executable() -> list[str]:
-    """Return the command that runs a Python 3.12+ interpreter.
-
-    The project virtual environment wins, then a versioned interpreter on
-    PATH, then the Windows ``py`` launcher.
-    """
     candidates: list[list[str]] = []
     venv_python = (
         BACKEND_DIR / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -78,29 +59,16 @@ def python_executable() -> list[str]:
             continue
         if (major, minor) >= (3, 12):
             return command
-    fail(
-        "a Python 3.12+ interpreter is required. Install one (for example "
-        "`uv python install 3.12`) or create backend/.venv."
-    )
+    fail()
     raise AssertionError("unreachable")
 
 
 def require_python_312() -> None:
-    """Re-exec the script with a Python 3.12+ interpreter when needed.
-
-    The project requires Python 3.12. On macOS the system interpreter is
-    often older, so the script restarts itself with a suitable one.
-    """
     if sys.version_info >= (3, 12):
         return
     command = python_executable()
     log(f"restarting with {' '.join(command)} (Python 3.12+ required)")
     os.execv(command[0], [*command, str(Path(__file__).resolve()), *sys.argv[1:]])
-
-
-# --------------------------------------------------------------------------
-# Command execution
-# --------------------------------------------------------------------------
 
 
 def run(
@@ -111,7 +79,6 @@ def run(
     check: bool = True,
     timeout: int | None = None,
 ) -> subprocess.CompletedProcess[str]:
-    """Run a command, echoing it first, and return the completed process."""
     printable = " ".join(command)
     log(f"$ {printable}")
     merged_env = dict(os.environ)
@@ -140,7 +107,6 @@ def run(
 def docker_compose(
     *args: str, project: str | None = None, env: dict[str, str] | None = None
 ) -> list[str]:
-    """Build the ``docker compose`` command line."""
     command = ["docker", "compose"]
     if project:
         command += ["-p", project]
@@ -149,7 +115,6 @@ def docker_compose(
 
 
 def require_docker() -> None:
-    """Fail early when the Docker daemon is not reachable."""
     if shutil.which("docker") is None:
         fail("docker is not installed or not on PATH")
     result = run(["docker", "info", "--format", "{{.ServerVersion}}"], check=False)
@@ -158,14 +123,7 @@ def require_docker() -> None:
     log(f"Docker server version {result.stdout.strip()}")
 
 
-# --------------------------------------------------------------------------
-# HTTP helpers
-# --------------------------------------------------------------------------
-
-
 class HttpClient:
-    """A small cookie-aware JSON HTTP client."""
-
     def __init__(self, base_url: str = "", timeout: float = 30.0) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
@@ -188,7 +146,6 @@ class HttpClient:
         body: Any = None,
         headers: dict[str, str] | None = None,
     ) -> tuple[int, Any]:
-        """Perform a request and return ``(status_code, parsed_body)``."""
         data = None
         request_headers = {"Accept": "application/json"}
         if headers:
@@ -229,7 +186,6 @@ class HttpClient:
         return None
 
     def csrf_header(self) -> dict[str, str]:
-        """Return the CSRF header pair for a state-changing request."""
         token = self.cookie("sentinel_csrf")
         return {"X-CSRF-Token": token} if token else {}
 
@@ -241,7 +197,6 @@ def wait_for_http(
     interval: float = 2.0,
     expect_status: int = 200,
 ) -> bool:
-    """Poll a URL until it answers with the expected status."""
     import time
 
     deadline = time.monotonic() + timeout
@@ -263,7 +218,6 @@ def wait_for_http(
 
 
 def free_port() -> int:
-    """Return a free TCP port on the loopback interface."""
     import socket
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -272,7 +226,6 @@ def free_port() -> int:
 
 
 def write_env_value(key: str, value: str, env_path: Path | None = None) -> None:
-    """Persist a value in the local .env file without duplicating the key."""
     path = env_path or (REPO_ROOT / ".env")
     lines: list[str] = []
     if path.exists():

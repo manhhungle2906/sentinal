@@ -7,6 +7,27 @@ way, and how the detection rules behave.
 
 ## 1. Service boundaries
 
+```mermaid
+flowchart LR
+    browser["Browser<br/>React SPA"] -->|"same origin :8080"| web["web<br/>nginx: static files + reverse proxy"]
+
+    demo["demo<br/>Demo API"] -->|"POST /ingest/v1/events<br/>X-Source-Key"| ingest
+
+    web -->|"/api/*, /health/*"| core["core<br/>FastAPI Core API"]
+    web -->|"/ingest/*"| ingest["ingest<br/>FastAPI Ingestion API"]
+
+    core --> db[("db<br/>PostgreSQL 16")]
+    ingest --> db
+    detector["detector<br/>background worker"] --> db
+
+    migrate["migrate<br/>Alembic one-off"] --> db
+```
+
+The browser only talks to `web`. Ingestion is reachable from the browser through
+the `/ingest/` proxy route and directly from the Demo API, and it always needs a
+source key. `core`, `ingest` and `detector` never call each other: they share the
+database.
+
 | Runtime | Responsibility | Boundary |
 |---|---|---|
 | Frontend + reverse proxy | Serve the React application and forward the approved Core routes under the same browser origin | No direct database access and no ingestion credentials |
@@ -100,11 +121,44 @@ def in_detection_window(received_at: datetime, as_of: datetime, window: timedelt
 
 The start boundary is excluded and the end boundary is included.
 
+### From an event to an alert
+
+```mermaid
+sequenceDiagram
+    participant S as Monitored API
+    participant I as ingest
+    participant D as db
+    participant W as detector
+
+    S->>I: POST /ingest/v1/events (X-Source-Key)
+    I->>D: BEGIN; insert security_events; insert detector_jobs; COMMIT
+    I-->>S: 202 accepted (persisted, not analysed)
+    W->>D: SELECT ... FOR UPDATE SKIP LOCKED (pending job)
+    W->>D: count matching events in (t - window, t]
+    alt count crosses the threshold
+        W->>D: insert alerts + alert_evidence
+    end
+    W->>D: mark job done (same transaction)
+```
+
+A retry of the same event returns `200` without a second row, and the same
+event UUID with different content returns `409`.
+
 ### Counting is separated per source and per IP
 
 Two events only contribute to the same count when they share the source id
 **and** the source IP. A burst from one IP never inflates the count for
 another IP, and a second monitored API never inflates the count for the first.
+
+| Rule key | Counted events | Threshold | Window | Severity |
+|---|---|---:|---:|---|
+| `failed_login_burst` | Explicit `login_failed` events | 5 | 2 minutes | High |
+| `high_request_volume` | All validated request events, login events included | 101 | 1 minute | Medium |
+| `repeated_access_denial` | HTTP 401 or 403 outside the explicit failed-login stream | 10 | 5 minutes | Medium |
+
+The threshold is `101`, not `100`, because the rule fires when the count
+**exceeds** a plain round number: the 101st request in a minute is the first
+unambiguous burst.
 
 ### Equal receipt timestamps
 
@@ -190,6 +244,22 @@ alert: the unique constraint on `(rule_key, trigger_event_id)` blocks it.
 ---
 
 ## 4. Authentication and authorization
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant C as core
+    participant D as db
+
+    B->>C: POST /api/auth/login (email, password)
+    C->>D: look up the user, verify Argon2id
+    C->>D: insert sessions (token digest, CSRF digest, expiry)
+    C-->>B: 200 + Set-Cookie sentinel_session (HttpOnly) + sentinel_csrf (readable)
+    B->>C: POST /api/alerts/{id}/assign + X-CSRF-Token + Origin
+    C->>C: check Origin, compare the CSRF digest
+    C->>D: check membership and role in the workspace
+    C-->>B: 200 (or 401 / 403 / 404)
+```
 
 - **Passwords** are hashed with Argon2id (`argon2-cffi`).
 - **Sessions** are opaque, high-entropy server-side tokens. Only the SHA-256
@@ -306,6 +376,13 @@ The Compose file is the development shape. The production shape is described
 in [deployment.md](deployment.md): the same four application services plus a
 managed PostgreSQL instance, behind an HTTPS reverse proxy, with the
 migrations run as a one-off job before the services start.
+
+```mermaid
+flowchart LR
+    user["User over HTTPS"] --> render["Render web service<br/>nginx + 4 processes"]
+    render --> neon[("Neon PostgreSQL<br/>managed, pooled")]
+    gh["GitHub main branch"] -->|"push triggers deploy"| render
+```
 
 ---
 

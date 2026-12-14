@@ -1,15 +1,3 @@
-#!/usr/bin/env python3
-"""Verify the live deployment end to end.
-
-The script registers an account, creates a workspace and an API source,
-submits a synthetic event through the ingestion endpoint, waits for the
-detector to raise the alert and checks that the alert is visible with its
-evidence. It uses only the public HTTP surface.
-
-Usage:
-    python3 scripts/live_check.py --base-url https://sentinel-web.onrender.com
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -26,8 +14,6 @@ DEFAULT_BASE_URL = "https://sentinel-web-ryxl.onrender.com"
 
 
 class Client:
-    """A cookie-aware JSON client for the public API."""
-
     def __init__(self, base_url: str) -> None:
         self.base_url = base_url.rstrip("/")
         self.cookies = CookieJar()

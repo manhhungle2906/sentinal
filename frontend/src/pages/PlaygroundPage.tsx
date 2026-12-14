@@ -5,14 +5,6 @@ import { statusLabel } from "../api/types";
 import { EmptyState, Spinner } from "../components/States";
 import { useAuth } from "../state/auth-context";
 
-/**
- * Generate an RFC 4122 version 4 UUID for an event.
- *
- * `crypto.randomUUID` only exists in a secure context (HTTPS or localhost), so
- * it is missing when the app is served over plain HTTP, for example in the
- * browser test stack at `http://web:8080`. `crypto.getRandomValues` is always
- * available, so fall back to building the UUID from random bytes.
- */
 function newEventId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -21,17 +13,6 @@ function newEventId(): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
-
-/**
- * Send a real ingestion request from the browser, so an operator can exercise
- * the whole pipeline without a terminal.
- *
- * The request goes to the same origin as the app (the nginx proxy forwards
- * `/ingest/` to the Ingestion API), which is why no CORS configuration is
- * needed. The source key is the only credential: this page is used by a
- * signed-in workspace member, but the ingestion endpoint itself does not use
- * the session cookie.
- */
 
 type Burst = "none" | "failed-login" | "volume" | "denial";
 
@@ -95,8 +76,8 @@ export function PlaygroundPage() {
     setBusy(true);
     setError(null);
     try {
-      // Rotation is the only way to get the raw key again, and the previous
-      // key stops working atomically, so the playground warns before doing it.
+      
+      
       setKey(await api.rotateSourceKey(activeWorkspaceId, sourceId));
       await loadSources();
     } catch (caught) {
@@ -140,9 +121,9 @@ export function PlaygroundPage() {
       }
       setResults(sent);
 
-      // Give the detector time, then show what it produced. The detector is a
-      // separate process with its own queue, so poll instead of assuming a
-      // fixed delay is always enough.
+      
+      
+      
       let fresh: AlertSummary | null = null;
       let events: SecurityEvent[] = [];
       for (let attempt = 0; attempt < 20; attempt += 1) {

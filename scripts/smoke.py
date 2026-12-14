@@ -1,14 +1,3 @@
-#!/usr/bin/env python3
-"""Smoke check for a running API Sentinel stack.
-
-The script verifies that the developer-facing proxy answers on the default
-browser URL, that the Core and Ingest health paths respond, and that the
-detector heartbeat in PostgreSQL is fresh.
-
-Usage:
-    python3 scripts/smoke.py [--base-url http://localhost:8080]
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -51,7 +40,6 @@ def main() -> int:
     failures = 0
     client = HttpClient(args.base_url)
 
-    # 1. The browser URL serves the SPA.
     try:
         with urllib.request.urlopen(args.base_url, timeout=15) as response:
             body = response.read().decode("utf-8", errors="replace")
@@ -62,13 +50,11 @@ def main() -> int:
     except Exception as error:
         failures += 0 if check("browser url", False, str(error)) else 1
 
-    # 2. The same-origin Core health routes respond through the proxy.
     for route in ("/health/live", "/health/ready"):
         status, body = client.get(route)
         ok = status == 200 and isinstance(body, dict) and body.get("status") in {"ok", "degraded"}
         failures += 0 if check(f"proxy {route}", ok, f"status {status} body {body}") else 1
 
-    # 3. Core and Ingest answer directly as well.
     for label, base, routes in (
         ("core", args.core_url, ("/health/live", "/health/ready")),
         ("ingest", args.ingest_url, ("/health/live", "/health/ready")),
@@ -79,7 +65,6 @@ def main() -> int:
             ok = status == 200 and isinstance(body, dict)
             failures += 0 if check(f"{label} {route}", ok, f"status {status}") else 1
 
-    # 4. The detector heartbeat is fresh (observed by Core).
     status, body = client.get("/health/detector")
     fresh = status == 200 and isinstance(body, dict) and body.get("status") == "ok"
     failures += 0 if check("detector heartbeat", fresh, json.dumps(body)) else 1

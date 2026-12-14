@@ -1,10 +1,4 @@
 #!/bin/sh
-# Render the nginx configuration from the template.
-#
-# The placeholders use the __NAME__ form so the native nginx variables keep
-# their meaning. The script writes the result to the given output path.
-#
-# Usage: render-nginx-config.sh <template> <output>
 
 set -eu
 

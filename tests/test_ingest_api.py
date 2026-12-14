@@ -1,5 +1,3 @@
-"""Integration tests for the Ingestion API."""
-
 from __future__ import annotations
 
 import uuid
@@ -16,7 +14,6 @@ from sqlalchemy import select
 
 @pytest.fixture
 def source(clean_db) -> ApiSource:
-    """An API source with a known ingestion key."""
     from sentinel.common.security import generate_ingestion_key
 
     raw_key, prefix, digest = generate_ingestion_key()

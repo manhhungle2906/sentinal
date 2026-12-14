@@ -1,10 +1,3 @@
-"""In-memory sliding-window rate limiter.
-
-The MVP runs a single Core and a single Ingest process, so an in-process
-limiter is sufficient and needs no extra datastore. Limits are configurable
-through environment settings and documented in docs/architecture.md.
-"""
-
 from __future__ import annotations
 
 import threading
@@ -20,10 +13,6 @@ class SlidingWindowRateLimiter:
         self._lock = threading.Lock()
 
     def check(self, key: str, now: datetime) -> tuple[bool, int]:
-        """Return (allowed, remaining) for ``key`` at ``now``.
-
-        The window is half-open: (now - window, now].
-        """
         with self._lock:
             hits = self._hits[key]
             cutoff = now - self.window

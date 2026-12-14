@@ -1,5 +1,3 @@
-"""Alembic environment for API Sentinel."""
-
 from __future__ import annotations
 
 from logging.config import fileConfig
@@ -33,9 +31,6 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    # Some managed PostgreSQL providers publish an IPv6 address for the
-    # hostname. A runtime without IPv6 connectivity would then fail with
-    # "Network is unreachable", so the IPv4 address is pinned here.
     connect_args = ipv4_connect_args(settings.database_url)
     engine_kwargs: dict[str, object] = {
         "poolclass": pool.NullPool,

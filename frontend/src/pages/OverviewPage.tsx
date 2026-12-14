@@ -13,7 +13,6 @@ import type { ApiSource, DashboardStats } from "../api/types";
 import { useAuth } from "../state/auth-context";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 
-/** The dashboard polls on this interval. Documented in the README. */
 export const DASHBOARD_POLL_INTERVAL_MS = 30_000;
 
 const RANGE_OPTIONS = [

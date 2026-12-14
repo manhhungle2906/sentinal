@@ -1,11 +1,3 @@
-"""Tests for the database connection helpers.
-
-The IPv4 pinning exists because some managed PostgreSQL providers publish an
-IPv6 address for the hostname. A runtime without IPv6 connectivity then
-fails with ``Network is unreachable`` even though the database is reachable
-over IPv4.
-"""
-
 from __future__ import annotations
 
 from unittest.mock import patch

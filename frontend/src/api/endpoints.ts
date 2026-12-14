@@ -1,6 +1,4 @@
-/**
- * Typed wrappers around the Core API endpoints.
- */
+
 
 import { apiRequest } from "./client";
 import type {

@@ -1,9 +1,3 @@
-"""Unit tests for the detection rule engine.
-
-These tests use a controlled clock and synthetic events; they never depend on
-wall time or on a database.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -24,8 +18,6 @@ OTHER_SOURCE_ID = uuid.uuid4()
 
 
 class FakeEvent:
-    """Minimal event satisfying the QualifyingEvent protocol."""
-
     def __init__(
         self,
         *,
@@ -86,9 +78,6 @@ def test_default_rule_thresholds_match_the_specification() -> None:
     assert by_key["repeated_access_denial"].severity == "medium"
 
 
-# ---------------------------------------------------------------------------
-# Qualifying events
-# ---------------------------------------------------------------------------
 def test_failed_login_burst_counts_only_login_failed_events() -> None:
     rule = rule_by_key("failed_login_burst")
     login_failed = FakeEvent(
@@ -135,9 +124,6 @@ def test_repeated_access_denial_excludes_the_failed_login_stream() -> None:
     assert not qualifies_for_rule(login_failed, rule)
 
 
-# ---------------------------------------------------------------------------
-# Threshold behaviour
-# ---------------------------------------------------------------------------
 def _events(count: int, *, start: datetime, interval_ms: int = 1000, **kwargs):
     return [
         FakeEvent(
@@ -183,8 +169,7 @@ def test_exact_threshold_triggers(rule_key: str) -> None:
 def test_high_request_volume_one_below_and_exact_threshold() -> None:
     rule = rule_by_key("high_request_volume")
     start = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
-    # 101 events must fit inside the 60 second window, so they are spaced
-    # 500 ms apart.
+
     below = _events(rule.threshold - 1, start=start, interval_ms=500)
     assert evaluate_rule(rule, below, below[-1]).triggered is False
 
@@ -198,16 +183,13 @@ def test_no_new_alert_while_the_count_stays_above_the_threshold() -> None:
     rule = rule_by_key("failed_login_burst")
     start = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     events = _events(rule.threshold + 2, start=start, event_type="login_failed", status_code=401)
-    # The trigger at index threshold-1 crosses; the next event does not.
+
     crossing = evaluate_rule(rule, events, events[rule.threshold - 1])
     later = evaluate_rule(rule, events, events[rule.threshold])
     assert crossing.triggered is True
     assert later.triggered is False
 
 
-# ---------------------------------------------------------------------------
-# Window boundary
-# ---------------------------------------------------------------------------
 def test_event_outside_the_window_is_not_counted() -> None:
     rule = rule_by_key("failed_login_burst")
     as_of = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -247,9 +229,6 @@ def test_event_exactly_on_the_window_start_is_excluded() -> None:
     assert decision.count_after == 1
 
 
-# ---------------------------------------------------------------------------
-# Source / IP separation
-# ---------------------------------------------------------------------------
 def test_events_from_another_source_are_not_counted() -> None:
     rule = rule_by_key("failed_login_burst")
     start = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -292,9 +271,6 @@ def test_events_from_another_ip_are_not_counted() -> None:
     assert decision.triggered is False
 
 
-# ---------------------------------------------------------------------------
-# Stable ordering
-# ---------------------------------------------------------------------------
 def test_events_with_the_same_timestamp_are_ordered_by_ingest_sequence() -> None:
     rule = rule_by_key("failed_login_burst")
     as_of = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -309,7 +285,7 @@ def test_events_with_the_same_timestamp_are_ordered_by_ingest_sequence() -> None
     ]
     trigger = events[2]
     selected = select_window_events(events, rule, as_of, trigger)
-    # Only the events up to the trigger's sequence at that timestamp count.
+
     assert [event.ingest_seq for event in selected] == [1, 2, 3]
     decision = evaluate_rule(rule, events, trigger)
     assert decision.count_after == 3

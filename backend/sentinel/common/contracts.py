@@ -1,5 +1,3 @@
-"""Shared contracts (Pydantic DTOs) used by Core, Ingest and the frontend."""
-
 from __future__ import annotations
 
 import uuid
@@ -18,12 +16,6 @@ EventUuid = uuid.UUID
 
 
 class IngestEventRequest(BaseModel):
-    """Payload accepted by the ingestion API.
-
-    Only whitelisted metadata is accepted. Bodies, headers and tokens are
-    never part of this contract.
-    """
-
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     event_id: EventUuid

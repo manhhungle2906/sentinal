@@ -2,7 +2,13 @@ import type { ReactNode } from "react";
 
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
-    <div role="status" aria-live="polite" className="p-6 text-sm text-slate-400">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="flex items-center gap-2 p-6 text-sm text-slate-400"
+    >
+      <Spinner />
       {label}
     </div>
   );

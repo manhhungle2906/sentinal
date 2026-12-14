@@ -1,10 +1,4 @@
-/**
- * Test helpers for the API Sentinel browser checks.
- *
- * The helpers talk to the real Core and Ingest APIs so the browser tests
- * exercise genuine data. No credentials are hard-coded beyond the throwaway
- * accounts created inside the isolated test stack.
- */
+
 
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
@@ -13,11 +7,6 @@ import type { Page } from "@playwright/test";
 export const CORE_URL = process.env.E2E_CORE_URL ?? "http://localhost:8000";
 export const INGEST_URL = process.env.E2E_INGEST_URL ?? "http://localhost:8001";
 
-/**
- * A unique event id.
- *
- * The ingestion API requires a UUID, so the identifier is a random UUIDv4.
- */
 export function newEventId(): string {
   return randomUUID();
 }
@@ -101,12 +90,6 @@ export async function apiRequest<T>(
   return { status: response.status, body: body as T };
 }
 
-/**
- * Register a throwaway account, or sign in when it already exists.
- *
- * The browser suite must be repeatable against a stack that already holds the
- * accounts from a previous run.
- */
 export async function registerUser(
   email: string,
   password: string,
@@ -146,7 +129,6 @@ export async function loginUser(email: string, password: string): Promise<ApiSes
   return { cookie, csrf, userId: body.user.id };
 }
 
-/** Submit one event record to the ingestion API. */
 export async function ingestEvent(
   key: string,
   payload: {
@@ -168,7 +150,6 @@ export async function ingestEvent(
   return response.status;
 }
 
-/** Wait until the detector produced an alert for the given rule key. */
 export async function waitForAlert(
   session: ApiSession,
   workspaceId: string,
@@ -191,13 +172,6 @@ export async function waitForAlert(
   return null;
 }
 
-/**
- * Wait until an alert row for the rule key is visible in the alerts table.
- *
- * The detector processes events asynchronously, so the browser view can lag
- * behind the API. The helper re-reads the list through the Refresh button
- * until the row shows up or the timeout expires.
- */
 export async function expectAlertRow(
   page: Page,
   ruleKey: string,
@@ -206,9 +180,6 @@ export async function expectAlertRow(
   await expectAlertRowText(page, ruleKey, timeoutMs);
 }
 
-/**
- * Wait until an alerts-table row containing the given text is visible.
- */
 export async function expectAlertRowText(
   page: Page,
   text: string,

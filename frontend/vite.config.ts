@@ -9,9 +9,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Keep the browser Host header. changeOrigin rewrites it to the
-      // upstream host, so the Core same-origin check rejects assignment and
-      // every other state-changing request as cross-origin.
+      
+      
+      
       "/api": { target: CORE_TARGET, changeOrigin: false },
       "/ingest": { target: INGEST_TARGET, changeOrigin: false },
     },

@@ -1,5 +1,3 @@
-"""Event ingestion endpoint."""
-
 from __future__ import annotations
 
 import uuid
@@ -22,11 +20,6 @@ router = APIRouter(tags=["ingest"])
 
 
 def _build_ingest_limiter() -> SlidingWindowRateLimiter:
-    """Build the per-source ingestion limiter for the configured limit.
-
-    The limit is read from the environment so an isolated demo environment can
-    raise it without changing the production default.
-    """
     limit = get_settings().ingestion_rate_limit_per_minute
     return SlidingWindowRateLimiter(limit=limit, window_seconds=60)
 
@@ -35,11 +28,6 @@ _ingest_limiter = _build_ingest_limiter()
 
 
 def authenticate_source(db: Session, raw_key: str | None) -> ApiSource:
-    """Resolve an ingestion key to an active source.
-
-    Unknown, revoked or malformed keys all produce 401 without leaking
-    which of the two failed.
-    """
     if not raw_key:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="ingestion credential required"
@@ -66,12 +54,6 @@ def ingest_event(
     settings: Settings = Depends(get_settings),
     x_source_key: str | None = Header(default=None, alias="X-Source-Key"),
 ) -> IngestEventResponse:
-    """Persist a validated event and queue it for detection.
-
-    - New event -> 202
-    - Identical retry of an accepted event -> 200
-    - Same event id with different validated content -> 409
-    """
     source = authenticate_source(db, x_source_key)
 
     allowed, _ = _ingest_limiter.check(str(source.id), utcnow())
@@ -89,8 +71,6 @@ def ingest_event(
     ).scalar_one_or_none()
     if existing is not None:
         if _same_content(existing, payload):
-            # An identical retry of an accepted event is a success, not a
-            # new acceptance.
             return Response(
                 content=IngestEventResponse(
                     event_id=existing.event_uuid,
@@ -128,7 +108,6 @@ def ingest_event(
             detail="event id already exists with different content",
         ) from exc
 
-    # The event and its detection job are created in the same transaction.
     db.add(DetectorJob(event_id=event.id, status="pending"))
     db.commit()
     db.refresh(event)
@@ -138,7 +117,6 @@ def ingest_event(
 
 
 def _same_content(event: SecurityEvent, payload: IngestEventRequest) -> bool:
-    """Compare the validated content of a retry against the stored event."""
     stored_request_at = event.request_at
     if stored_request_at is not None and stored_request_at.tzinfo is None:
         stored_request_at = stored_request_at.replace(tzinfo=UTC)

@@ -1,10 +1,3 @@
-"""Detection rules.
-
-The rule engine is pure: it receives already-persisted events and returns the
-rule decisions. Every time-dependent decision uses the server receipt time and
-an injected clock, so tests never depend on wall time.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -15,8 +8,6 @@ from sentinel.common.constants import EventType
 
 
 class QualifyingEvent(Protocol):
-    """Minimal shape the rule engine needs from a persisted event."""
-
     id: object
     source_id: object
     source_ip: str
@@ -29,11 +20,6 @@ class QualifyingEvent(Protocol):
 
 
 def in_detection_window(received_at: datetime, as_of: datetime, window: timedelta) -> bool:
-    """Return True when ``received_at`` falls inside the half-open window.
-
-    The counting interval is ``(as_of - window, as_of]``: the start boundary is
-    excluded and the end boundary is included.
-    """
     return as_of - window < received_at <= as_of
 
 
@@ -51,14 +37,11 @@ class RuleDefinition:
 
 
 def qualifies_for_rule(event: QualifyingEvent, rule: RuleDefinition) -> bool:
-    """Return True when the event is counted by the rule."""
     if rule.key == "failed_login_burst":
         return event.event_type == EventType.LOGIN_FAILED.value
     if rule.key == "high_request_volume":
-        # Every validated request event counts, login events included.
         return True
     if rule.key == "repeated_access_denial":
-        # HTTP 401/403 outside the explicit failed-login stream.
         return event.status_code in (401, 403) and event.event_type != EventType.LOGIN_FAILED.value
     raise ValueError(f"unknown rule key: {rule.key}")
 
@@ -69,16 +52,6 @@ def select_window_events(
     as_of: datetime,
     trigger: QualifyingEvent,
 ) -> list[QualifyingEvent]:
-    """Return the events counted in the rule window ending at the trigger.
-
-    Only events received in ``(as_of - window, as_of]`` are counted. Counting
-    is separated per source id and per source IP: events from another source
-    or another IP never contribute to the count.
-
-    When several events share the receipt timestamp ``as_of``, only those with
-    an ingestion sequence up to the trigger's sequence are counted, so the
-    worker and the event query use the same stable order.
-    """
     selected: list[QualifyingEvent] = []
     for event in events:
         if event.source_id != trigger.source_id:
@@ -97,8 +70,6 @@ def select_window_events(
 
 @dataclass(frozen=True)
 class RuleDecision:
-    """Outcome of evaluating one rule against one trigger event."""
-
     rule: RuleDefinition
     triggered: bool
     count_after: int
@@ -113,12 +84,6 @@ def evaluate_rule(
     events: list[QualifyingEvent],
     trigger: QualifyingEvent,
 ) -> RuleDecision:
-    """Evaluate one rule for one trigger event.
-
-    A crossing is detected by comparing the window count before and after the
-    current qualifying event is included. An alert is raised only when the
-    count moves from below the threshold to at-or-above the threshold.
-    """
     window_events = select_window_events(events, rule, trigger.received_at, trigger)
     count_after = len(window_events)
     count_before = count_after - 1 if qualifies_for_rule(trigger, rule) else count_after
@@ -147,12 +112,10 @@ def default_rules(
     access_denial_window_seconds: int,
     access_denial_severity: str,
 ) -> list[RuleDefinition]:
-    """Build the rule set from the configured defaults."""
     return [
         RuleDefinition(
             key="failed_login_burst",
             description=(
-                "Explicit login_failed events from the same source and source IP "
                 f"reaching {failed_login_threshold} within "
                 f"{failed_login_window_seconds} seconds"
             ),
@@ -163,7 +126,6 @@ def default_rules(
         RuleDefinition(
             key="high_request_volume",
             description=(
-                "All validated request events from the same source and source IP "
                 f"reaching {request_volume_threshold} within "
                 f"{request_volume_window_seconds} seconds"
             ),
@@ -174,7 +136,6 @@ def default_rules(
         RuleDefinition(
             key="repeated_access_denial",
             description=(
-                "HTTP 401/403 responses outside the failed-login stream from the "
                 f"same source and source IP reaching {access_denial_threshold} "
                 f"within {access_denial_window_seconds} seconds"
             ),

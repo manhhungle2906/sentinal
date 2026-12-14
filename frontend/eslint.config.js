@@ -7,14 +7,14 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   { ignores: ["dist", "node_modules", "playwright-report", "test-results", "coverage"] },
   {
-    // The browser tests and the tooling configs run on Node, not in a browser.
+    
     files: ["e2e/**/*.ts", "*.config.ts"],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
     },
   },
   {
-    // The verification helper scripts are plain Node ES modules.
+    
     files: ["scripts/**/*.mjs"],
     languageOptions: {
       ecmaVersion: 2022,

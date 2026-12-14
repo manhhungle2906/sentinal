@@ -1,5 +1,3 @@
-"""API source management: create, list, rotate and revoke ingestion keys."""
-
 from __future__ import annotations
 
 import uuid
@@ -44,8 +42,6 @@ class SourceDto(BaseModel):
 
 
 class SourceCreatedDto(SourceDto):
-    """Creation response — the raw key is shown exactly once."""
-
     ingestion_key: str
 
 
@@ -114,7 +110,6 @@ def rotate_key(
     _csrf: None = Depends(require_csrf),
     _origin: None = Depends(require_same_origin),
 ) -> SourceCreatedDto:
-    """Rotate the credential. The previous key stops working atomically."""
     source = db.execute(
         select(ApiSource).where(
             ApiSource.id == source_id, ApiSource.workspace_id == context.workspace.id
