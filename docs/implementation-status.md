@@ -569,6 +569,71 @@ configuration test.
 
 ---
 
+---
+
+## Milestone 7 — Browser ingestion playground (2026-12-14)
+
+**PASS** `frontend/src/pages/PlaygroundPage.tsx` added at route `/playground`
+(nav entry "Playground"). It lets a signed-in member pick a source, obtain a
+key, send a single event or a threshold-crossing burst from the browser, then
+shows the ingestion response, the detector alert and the latest events. The
+request goes to `/ingest/v1/events` on the same origin, so no CORS change was
+needed and the ingestion endpoint still requires `X-Source-Key` only.
+
+**PASS** `npm run typecheck` (Node 22 container) → exit 0.
+**PASS** `npm run lint` → exit 0.
+**PASS** `npx vitest run` → 8 passed (3 files).
+**PASS** `npm run build` → built in 5.30s.
+**PASS** `npx playwright test` on a fresh isolated stack → **7 passed**
+(the 6 existing scenarios plus the new playground scenario).
+**PASS** `scripts/verify.py --suite e2e` (official runner, fresh isolated
+stack, `http://web:8080`) → 7 passed after the secure-context fix.
+
+### Failures found and fixed while adding it
+
+**FAIL** Playwright could not find the "Playground" link.
+**Root cause** the running `web` container served an older bundle built
+before the page existed.
+**Fix** `docker compose up -d --build web`. **Rerun** → link found.
+
+**FAIL** `getByLabel("Source")` matched two elements ("Source" and "Source IP").
+**Fix** `getByLabel("Source", { exact: true })`.
+
+**FAIL** the playground test passed alone but failed after the other tests.
+**Root cause** it reused the fixture source, whose state the earlier
+scenarios had already changed, and the page checked for the alert once after
+a fixed 4 second wait while the detector queue was still draining.
+**Fix** the test creates its own source, and the page now polls for up to
+30 seconds instead of assuming one fixed delay. **Rerun** on a fresh stack →
+7 passed.
+
+**FAIL** in the full official run (`scripts/verify.py --suite e2e`) the
+playground test still timed out waiting for "5 events accepted" (30s), while
+it passed against the local stack.
+**Root cause** `crypto.randomUUID()` only exists in a secure context. The
+test stack is served at `http://web:8080`, so the call threw in the click
+handler and no ingestion request was ever made (verified in a real Chromium:
+`secure: false, randomUUID: undefined, getRandomValues: function`). Localhost
+is a secure context, which is why it passed there.
+**Fix** `PlaygroundPage` now builds the event UUID from
+`crypto.getRandomValues` when `crypto.randomUUID` is unavailable. **Rerun**
+`scripts/verify.py --suite e2e` on a fresh isolated stack → 7 passed.
+
+**FAIL** the playground alert was not always found even when the detector
+raised it.
+**Root cause** the page looked for the alert among the newest five, and the
+event list was not filtered by IP, so older rows pushed the new one out.
+**Fix** alerts are read from the latest 50 and events are filtered by the
+`source_ip` that was just used.
+
+### Note on repeat runs against one database
+
+Running the browser suite twice against the same database makes
+`event filters narrow the result set` fail: the accumulation pushes the
+seeded events past the first page. A fresh stack (which `scripts/verify.py`
+always creates) passes. The suite is written for the isolated stack, as
+documented in AGENTS.md.
+
 ## Next actions
 
 1. Keep the Neon password only in the Render environment. Rotate it

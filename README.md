@@ -325,10 +325,22 @@ deploy/         The combined image used by the free-tier cloud deployment
 
 | Document | Content |
 |---|---|
+| [docs/guide-for-beginners.md](docs/guide-for-beginners.md) | **Hướng dẫn cho người chưa từng dùng code**: API là gì, sản phẩm làm gì, và tự test bằng các lệnh đã đo thật |
 | [docs/presentation-guide.md](docs/presentation-guide.md) | **Hướng dẫn trình bày và demo sản phẩm** cho giảng viên: pitch, kịch bản từng bước, bằng chứng và hỏi đáp dự kiến |
 | [docs/architecture.md](docs/architecture.md) | Services, data model, rule semantics, configuration, data handling |
 | [docs/deployment.md](docs/deployment.md) | HTTPS, environment variables, managed database, migrations, health and smoke checks |
 | [docs/implementation-status.md](docs/implementation-status.md) | Milestones and the actual result of every verification command |
+
+### Pages
+
+| Route | Purpose |
+|---|---|
+| `/` | Overview: totals and the traffic chart for the selected source and range |
+| `/events` | Event explorer with filters and pagination |
+| `/alerts` · `/alerts/:alertId` | Alert list, then evidence, comments, history, assignment and status |
+| `/sources` | Create a source, rotate or revoke its ingestion key |
+| `/playground` | Send test events from the browser and see the detector result, without a terminal |
+| `/team` | Workspace members and their roles |
 
 ---
 

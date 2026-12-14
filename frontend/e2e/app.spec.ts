@@ -335,3 +335,38 @@ test("a signed-in non-member cannot reach the workspace data", async ({ page }) 
   });
   expect([403, 404]).toContain(response.status());
 });
+
+test("the ingestion playground sends events from the browser and shows the alert", async ({
+  page,
+}) => {
+  const data = await ensureFixture();
+  await signIn(page, data.ownerEmail);
+
+  await page.getByRole("link", { name: "Playground" }).click();
+  await expect(page.getByRole("heading", { name: "Ingestion playground" })).toBeVisible();
+
+  // Pick the fixture source, then rotate to obtain a usable key.
+  // Create a dedicated source so this test never depends on the state that
+  // the earlier scenarios left on the shared fixture source.
+  await page.getByRole("link", { name: "Sources" }).click();
+  await page.getByLabel("Source label").fill(`Playground source ${Date.now()}`);
+  await page.getByRole("button", { name: "Create source" }).click();
+  await expect(page.getByText("Copy the ingestion key now")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("link", { name: "Playground" }).click();
+  await page.getByLabel("Source", { exact: true }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Rotate and reveal key" }).click();
+  await expect(page.getByText(/Key active/)).toBeVisible({ timeout: 30_000 });
+
+  // A dedicated IP keeps this test isolated from the other scenarios.
+  const ip = "198.51.100.230";
+  await page.getByLabel("Source IP").fill(ip);
+  await page.getByLabel("How many to send").selectOption("failed-login");
+  await page.getByRole("button", { name: /Send 5 events/ }).click();
+
+  await expect(page.getByText(/5 events accepted by the ingestion API/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText("The detector raised an alert")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText(/failed_login_burst · New · 5\//)).toBeVisible();
+});
