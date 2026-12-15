@@ -424,3 +424,4 @@ limitations are in [docs/deployment.md](docs/deployment.md#0-render-the-deployme
   the environment configuration.
 - There are no external notifications (email, chat) in this release.
 - There is no SSO, no machine-learning detection and no automatic blocking.
+- There are no per-framework middleware packages: an external API sends events by calling the ingestion endpoint itself (a few lines of code, or the browser Playground for manual tests).
