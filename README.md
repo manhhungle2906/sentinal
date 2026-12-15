@@ -335,6 +335,7 @@ deploy/         The combined image used by the free-tier cloud deployment
 
 | Document | Content |
 |---|---|
+| [docs/user-guide.md](docs/user-guide.md) | End-user guide: every tab and feature, roles, rules and troubleshooting |
 | [docs/architecture.md](docs/architecture.md) | Services, data model, rule semantics, configuration, data handling |
 | [docs/deployment.md](docs/deployment.md) | HTTPS, environment variables, managed database, migrations, health and smoke checks |
 | [docs/implementation-status.md](docs/implementation-status.md) | Milestones and the actual result of every verification command |
