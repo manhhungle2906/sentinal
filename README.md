@@ -341,16 +341,51 @@ deploy/         The combined image used by the free-tier cloud deployment
 | [docs/deployment.md](docs/deployment.md) | HTTPS, environment variables, managed database, migrations, health and smoke checks |
 | [docs/implementation-status.md](docs/implementation-status.md) | Milestones and the actual result of every verification command |
 
-### Pages
+### Pages and what each tab does
 
 | Route | Purpose |
 |---|---|
-| `/` | Overview: totals and the traffic chart for the selected source and range |
-| `/events` | Event explorer with filters and pagination |
-| `/alerts` · `/alerts/:alertId` | Alert list, then evidence, comments, history, assignment and status |
+| `/` | Overview: totals (requests, failed logins, access denials, open alerts) and the traffic chart for the selected source and range |
+| `/events` | Event explorer with filters (time, source, IP, route, method, status, type) and pagination |
+| `/alerts` · `/alerts/:alertId` | Alert list with filters, then the detail page with the rule explanation, evidence, comments, history, assignment and status |
 | `/sources` | Create a source, rotate or revoke its ingestion key |
 | `/playground` | Send test events from the browser and see the detector result, without a terminal |
 | `/team` | Workspace members and their roles |
+| `/workspaces` | Every workspace you belong to: name, description, your role, member count and a Switch button; also creates workspaces |
+
+Every page reads the workspace chosen on the Workspaces page (kept in the
+browser between reloads), so the data of one workspace never appears in
+another.
+
+---
+
+## Roles and permissions
+
+A workspace member has exactly one role: **owner**, **analyst** or **viewer**.
+A user can have a different role in each workspace. Access is denied by
+default and checked on the server, not only hidden in the interface.
+
+| Action | Owner | Analyst | Viewer |
+|---|:---:|:---:|:---:|
+| Read the dashboard, events, alerts and alert details | yes | yes | yes |
+| Comment on an alert | yes | yes | no |
+| Change an alert's status (investigating, resolved, false positive) | yes | yes | no |
+| Assign an alert to a member | yes | yes | no |
+| Delete a comment | own comments | own comments | no |
+| Create, rotate or revoke an API source | yes | no | no |
+| Add or remove members and assign roles | yes | no | no |
+
+- **Owner** is the person who created the workspace, or was set by another
+  owner. There is at least one owner per workspace; the Team page only
+  offers the `analyst` and `viewer` roles for new members.
+- **Analyst** is the investigator: they can act on alerts but not change the
+  workspace configuration.
+- **Viewer** is read-only: useful for a manager, a teacher or a colleague who
+  only follows along.
+
+The server enforces this with two role groups (`ADMIN_ROLES = {owner}` and
+`INVESTIGATOR_ROLES = {owner, analyst}`): a viewer who calls a write endpoint
+directly gets `403`, and a user outside the workspace gets `404`.
 
 ---
 
