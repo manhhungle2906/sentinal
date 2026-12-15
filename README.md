@@ -335,8 +335,6 @@ deploy/         The combined image used by the free-tier cloud deployment
 
 | Document | Content |
 |---|---|
-| [docs/guide-for-beginners.md](docs/guide-for-beginners.md) | **Hướng dẫn cho người chưa từng dùng code**: API là gì, sản phẩm làm gì, và tự test bằng các lệnh đã đo thật |
-| [docs/presentation-guide.md](docs/presentation-guide.md) | **Hướng dẫn trình bày và demo sản phẩm** cho giảng viên: pitch, kịch bản từng bước, bằng chứng và hỏi đáp dự kiến |
 | [docs/architecture.md](docs/architecture.md) | Services, data model, rule semantics, configuration, data handling |
 | [docs/deployment.md](docs/deployment.md) | HTTPS, environment variables, managed database, migrations, health and smoke checks |
 | [docs/implementation-status.md](docs/implementation-status.md) | Milestones and the actual result of every verification command |
