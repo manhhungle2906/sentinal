@@ -8,11 +8,13 @@ const NAV_ITEMS = [
   { to: "/sources", label: "Sources", end: false },
   { to: "/playground", label: "Playground", end: false },
   { to: "/team", label: "Team", end: false },
+  { to: "/workspaces", label: "Workspaces", end: false },
 ];
 
 export function AppLayout() {
-  const { user, workspaces, activeWorkspaceId, selectWorkspace, signOut } = useAuth();
+  const { user, workspaces, activeWorkspaceId, signOut } = useAuth();
   const navigate = useNavigate();
+  const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
 
   return (
     <div className="min-h-screen">
@@ -43,26 +45,19 @@ export function AppLayout() {
           </nav>
 
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-slate-400">Workspace</span>
-              <select
-                aria-label="Workspace"
-                className="input w-auto"
-                value={activeWorkspaceId ?? ""}
-                onChange={(event) => selectWorkspace(event.target.value)}
-                disabled={workspaces.length === 0}
-              >
-                {workspaces.length === 0 ? (
-                  <option value="">No workspace yet</option>
-                ) : (
-                  workspaces.map((workspace) => (
-                    <option key={workspace.id} value={workspace.id}>
-                      {workspace.name}
-                    </option>
-                  ))
-                )}
-              </select>
-            </label>
+            <NavLink
+              to="/workspaces"
+              className="rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800"
+              title="Switch or manage workspaces"
+            >
+              <span className="text-slate-400">Workspace</span>{" "}
+              <span className="font-medium text-slate-200">
+                {activeWorkspace?.name ?? "None yet"}
+              </span>
+              {activeWorkspace ? (
+                <span className="badge badge-neutral ml-2">{activeWorkspace.role}</span>
+              ) : null}
+            </NavLink>
             <span className="hidden text-sm text-slate-400 sm:inline">{user?.email}</span>
             <button
               type="button"

@@ -9,6 +9,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { SourcesPage } from "./pages/SourcesPage";
 import { TeamPage } from "./pages/TeamPage";
+import { WorkspacePage } from "./pages/WorkspacePage";
 import { useAuth } from "./state/auth-context";
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/alerts" element={<AlertsPage />} />
         <Route path="/alerts/:alertId" element={<AlertDetailPage />} />
         <Route path="/sources" element={<SourcesPage />} />
+        <Route path="/workspaces" element={<WorkspacePage />} />
         <Route path="/playground" element={<PlaygroundPage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

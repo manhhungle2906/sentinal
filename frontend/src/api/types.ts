@@ -23,7 +23,9 @@ export interface SessionResponse {
 export interface Workspace {
   id: string;
   name: string;
+  description: string | null;
   role: WorkspaceRole;
+  member_count: number;
   created_at: string;
 }
 

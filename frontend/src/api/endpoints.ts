@@ -42,8 +42,14 @@ export function listWorkspaces(signal?: AbortSignal): Promise<Workspace[]> {
   return apiRequest<Workspace[]>("/api/workspaces", { signal });
 }
 
-export function createWorkspace(name: string): Promise<Workspace> {
-  return apiRequest<Workspace>("/api/workspaces", { method: "POST", body: { name } });
+export function createWorkspace(
+  name: string,
+  description?: string,
+): Promise<Workspace> {
+  return apiRequest<Workspace>("/api/workspaces", {
+    method: "POST",
+    body: { name, description: description?.trim() ? description.trim() : null },
+  });
 }
 
 export function listMembers(workspaceId: string, signal?: AbortSignal): Promise<Member[]> {

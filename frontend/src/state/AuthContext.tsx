@@ -97,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const createWorkspace = useCallback(
-    async (name: string) => {
-      const workspace = await api.createWorkspace(name);
+    async (name: string, description?: string) => {
+      const workspace = await api.createWorkspace(name, description);
       await loadWorkspaces();
       selectWorkspace(workspace.id);
     },

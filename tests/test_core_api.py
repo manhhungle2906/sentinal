@@ -168,10 +168,40 @@ def test_workspace_list_and_membership(client: TestClient) -> None:
     assert listed.status_code == 200
     assert [item["id"] for item in listed.json()] == [workspace["id"]]
     assert listed.json()[0]["role"] == "owner"
+    assert listed.json()[0]["member_count"] == 1
+    assert listed.json()[0]["description"] is None
 
     members = client.get(f"/api/workspaces/{workspace['id']}/members")
     assert members.status_code == 200
     assert members.json()[0]["role"] == "owner"
+
+
+def test_workspace_description_and_member_count(client: TestClient, client_factory) -> None:
+    _register(client)
+    created = client.post(
+        "/api/workspaces",
+        json={"name": "Product team", "description": "  Monitors the public API  "},
+        headers={"X-CSRF-Token": _csrf(client)},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["description"] == "Monitors the public API"
+    workspace_id = created.json()["id"]
+
+    with client_factory() as teammate:
+        _register(teammate, "teammate@example.com")
+        added = client.post(
+            f"/api/workspaces/{workspace_id}/members",
+            json={"email": "teammate@example.com", "role": "analyst"},
+            headers={"X-CSRF-Token": _csrf(client)},
+        )
+        assert added.status_code in {200, 201}, added.text
+        teammate_view = teammate.get("/api/workspaces").json()
+        assert [(item["id"], item["role"], item["member_count"]) for item in teammate_view] == [
+            (workspace_id, "analyst", 2)
+        ]
+
+    owner_view = client.get("/api/workspaces").json()
+    assert owner_view[0]["member_count"] == 2
 
 
 def test_a_user_outside_the_workspace_gets_404(client: TestClient, client_factory) -> None:

@@ -12,7 +12,7 @@ export interface AuthState {
   signOut: () => Promise<void>;
   selectWorkspace: (workspaceId: string) => void;
   refreshWorkspaces: () => Promise<void>;
-  createWorkspace: (name: string) => Promise<void>;
+  createWorkspace: (name: string, description?: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

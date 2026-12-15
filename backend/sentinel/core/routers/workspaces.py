@@ -5,7 +5,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,12 +28,15 @@ class WorkspaceCreateRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=500)
 
 
 class WorkspaceDto(BaseModel):
     id: str
     name: str
+    description: str | None = None
     role: str
+    member_count: int
     created_at: datetime
 
 
@@ -62,11 +65,20 @@ def list_workspaces(
         .where(Membership.user_id == current.user.id)
         .order_by(Workspace.created_at.asc())
     ).all()
+    counts = dict(
+        db.execute(
+            select(Membership.workspace_id, func.count(Membership.id))
+            .where(Membership.workspace_id.in_([workspace.id for workspace, _ in rows]))
+            .group_by(Membership.workspace_id)
+        ).all()
+    )
     return [
         WorkspaceDto(
             id=str(workspace.id),
             name=workspace.name,
+            description=workspace.description,
             role=membership.role,
+            member_count=counts.get(workspace.id, 0),
             created_at=workspace.created_at,
         )
         for workspace, membership in rows
@@ -81,7 +93,9 @@ def create_workspace(
     _csrf: None = Depends(require_csrf),
     _origin: None = Depends(require_same_origin),
 ) -> WorkspaceDto:
-    workspace = Workspace(name=payload.name, created_by=current.user.id)
+    workspace = Workspace(
+        name=payload.name, description=payload.description, created_by=current.user.id
+    )
     db.add(workspace)
     db.flush()
     db.add(
@@ -100,7 +114,9 @@ def create_workspace(
     return WorkspaceDto(
         id=str(workspace.id),
         name=workspace.name,
+        description=workspace.description,
         role=WorkspaceRole.OWNER.value,
+        member_count=1,
         created_at=workspace.created_at,
     )
 
